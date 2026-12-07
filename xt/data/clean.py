@@ -19,6 +19,10 @@ set_piece    : bool, action is a set piece restart (corner, free kick, throw-in,
                kick off, penalty)
 shot_xg      : StatsBomb xG of the shot (baseline to beat for our own xG)
 is_goal      : bool, shot outcome is Goal
+shot_first_time, shot_technique, shot_one_on_one, shot_open_goal, shot_follows_dribble,
+shot_aerial_won : shot attributes known BEFORE the shot (post-shot flags such as deflected,
+               redirect or saved_to_post are left out: they would leak the outcome)
+shot_key_pass_id : event_id of the assisting pass (None if no key pass), to join its features
 """
 from __future__ import annotations
 
@@ -160,6 +164,11 @@ def events_to_actions(events: list[dict], match_id: int) -> pd.DataFrame:
             "is_goal": False,
             "shot_first_time": False,
             "shot_technique": None,
+            "shot_one_on_one": False,
+            "shot_open_goal": False,
+            "shot_follows_dribble": False,
+            "shot_aerial_won": False,
+            "shot_key_pass_id": None,   # pour joindre la passe décisive (centre, passe en profondeur...)
             **dict.fromkeys(FF_COLUMNS, np.nan),
         }
         if etype == "Pass":
@@ -187,6 +196,11 @@ def events_to_actions(events: list[dict], match_id: int) -> pd.DataFrame:
             row["is_goal"] = row["outcome"] == "Goal"
             row["shot_first_time"] = bool(s.get("first_time", False))
             row["shot_technique"] = _name(s, "technique")
+            row["shot_one_on_one"] = bool(s.get("one_on_one", False))
+            row["shot_open_goal"] = bool(s.get("open_goal", False))
+            row["shot_follows_dribble"] = bool(s.get("follows_dribble", False))
+            row["shot_aerial_won"] = bool(s.get("aerial_won", False))
+            row["shot_key_pass_id"] = s.get("key_pass_id")
             row.update(shot_freeze_frame_features(e.get("location"), s.get("freeze_frame")))
         rows.append(row)
 

@@ -14,7 +14,8 @@ import warnings
 import numpy as np
 import pandas as pd
 
-from ..features.grid import cell_index, move_cells
+from ..features.grid import (action_probabilities, add_cells, cell_index, move_cells,
+                             transition_counts)
 
 
 @dataclass
@@ -102,3 +103,42 @@ class BasicXT:
         end_cell = moves["end_cell"].clip(lower=0).to_numpy(int)
         gain = np.where(ok, self.xt_[end_cell] - self.xt_[moves["cell"].to_numpy(int)], 0.0)
         return moves.assign(xt_gain=gain)
+
+
+def xt_inputs(actions: pd.DataFrame, nx: int = 16, ny: int = 12, open_play: bool = True,
+              xg: str | np.ndarray = "empirical") -> dict[str, np.ndarray]:
+    """Count-based inputs of ``BasicXT.fit`` estimated from an action table.
+
+    shot_probability: s(z) = shots / (shots + moves) started in z (open-play shots, no penalties).
+    transition_matrix: T[z, z'] = successful moves z -> z' / ALL moves started in z (failures stay in
+        the denominator, so rows sum to the move success rate).
+    xg, the goal probability given a shot, one value per cell:
+        * "empirical": goals / shots in the cell (the classic, noisy estimate);
+        * a column name of ``actions`` holding a per-shot xG (e.g. "shot_xg"): mean over the cell's shots;
+        * an array of shape (ny, nx) or (nx * ny,): used as is (e.g. a model evaluated at the cell centres).
+    Cells without any data (no action, or no shot for g) get 0: zero immediate shot value, explicit
+    baseline choice (future threat can still flow into them through T).
+    Also returns the raw counts (n_moves, n_shots) for inspection.
+    """
+    n_cells = nx * ny
+    probs = action_probabilities(actions, nx, ny, open_play)
+    moves = move_cells(actions, nx, ny, open_play)
+    n_moves = probs["n_moves"].reshape(-1)
+    counts = transition_counts(moves, nx, ny)
+    transition = np.divide(counts, n_moves[:, None], out=np.zeros_like(counts), where=n_moves[:, None] > 0)
+    shot_probability = np.nan_to_num(probs["s"].reshape(-1), nan=0.0)
+
+    if isinstance(xg, str) and xg == "empirical":
+        g = np.nan_to_num(probs["g"].reshape(-1), nan=0.0)
+    elif isinstance(xg, str):
+        shots = actions[actions["type"].eq("Shot") & actions["sub_type"].ne("Penalty")]
+        if open_play:
+            shots = shots[~shots["set_piece"]]
+        cells = add_cells(shots, nx, ny)
+        g = cells.groupby("cell")[xg].mean().reindex(range(n_cells), fill_value=0.0).to_numpy()
+    else:
+        g = np.asarray(xg, dtype=float).reshape(-1)
+        if g.shape != (n_cells,):
+            raise ValueError("xg array must have shape (ny, nx) or (nx * ny,).")
+    return {"xg": g, "transition_matrix": transition, "shot_probability": shot_probability,
+            "n_moves": n_moves, "n_shots": probs["n_shots"].reshape(-1)}
