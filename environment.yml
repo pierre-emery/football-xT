@@ -21,3 +21,6 @@ dependencies:
   - pip:
       - mplsoccer
       - statsbombpy
+  - scikit-learn     
+  - pymc>=5           
+  - arviz   
