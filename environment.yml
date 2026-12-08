@@ -24,3 +24,5 @@ dependencies:
   - scikit-learn     
   - pymc>=5           
   - arviz   
+  - h5netcdf
+  - h5py

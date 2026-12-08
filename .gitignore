@@ -140,3 +140,6 @@ data/raw/
 data/processed/
 *.parquet
 !data/.gitkeep
+
+models/*
+!models/.gitkeep

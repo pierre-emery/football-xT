@@ -15,3 +15,5 @@ pytest
 setuptools
 scikit-learn
 pymc
+h5netcdf
+h5py

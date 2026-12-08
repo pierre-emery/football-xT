@@ -1,2 +1,2 @@
 """xT models."""
-from .basic import BasicXT
+from .basic import BasicXT, xt_inputs
