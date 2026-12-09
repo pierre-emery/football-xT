@@ -143,3 +143,4 @@ data/processed/
 
 models/*
 !models/.gitkeep
+.DS_Store

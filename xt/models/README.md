@@ -55,3 +55,38 @@ par `fit(xg, transition_matrix, shot_probability)`.
 `value(x, y)` lit la valeur d'une position ; `score_moves(actions)` calcule
 le gain entre arrivée et départ pour les déplacements réussis. Par convention,
 ce score vaut zéro pour les déplacements ratés.
+
+## Estimateurs de transition (M1–M4)
+
+Les estimateurs de `m1_kernel`, `m2_dirichlet`, `m3_softmax_mrf` et `m4_context`
+prennent les nombres de déplacements réussis `counts` (origine × destination)
+et les échecs `loss_counts` par case. Ils estiment une distribution conditionnelle
+au choix d'un déplacement, avec une catégorie supplémentaire de perte de balle.
+`transition_matrix_` ne contient que les destinations réussies : ses lignes
+peuvent sommer à moins de 1, et `loss_probability_` contient la masse manquante.
+Cette matrice se passe directement à `BasicXT.fit`, qui applique déjà la
+probabilité de ne pas tirer.
+
+```python
+from xt.models import KernelTransition
+
+model = KernelTransition(nx=16, ny=12, sigma_origin=1.0, sigma_destination=1.0)
+model.fit(counts, loss_counts)
+transition_matrix = model.transition_matrix_
+```
+
+- **M1 — `KernelTransition`** : lissage gaussien séparé des origines et destinations.
+  Les cases sans observations utilisent la distribution globale des issues comme
+  solution de repli.
+- **M2 — `DirichletTransition`** : moyenne a posteriori avec `prior_mean`, qui
+  contient les destinations et la catégorie d'échec. Un plancher de probabilité
+  garantit des paramètres de Dirichlet strictement positifs.
+- **M3 — `StructuredTransition`** : softmax conditionnel avec effet de déplacement,
+  attractivité de destination, interaction de faible rang et pénalités spatiales.
+  `converged_`, `objective_` et `gradient_norm_` exposent le diagnostic de l'optimiseur.
+- **M4 — `ContextTransition`** : distributions par contexte, rétrécies vers un
+  a priori commun, puis moyennées selon la fréquence des contextes par origine.
+
+Le notebook `04_transition_models.ipynb` compare les quatre méthodes sur le même
+split par match, choisit leurs hyperparamètres sur `val` et garde `recent_val`
+comme contrôle de transfert.
