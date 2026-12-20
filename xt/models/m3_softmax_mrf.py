@@ -1,4 +1,4 @@
-"""M3: structured conditional softmax with spatially regularized effects."""
+"""M3: directed move-outcome softmax with undirected-grid graphical regularization."""
 from __future__ import annotations
 
 import warnings
@@ -36,10 +36,13 @@ def _grid_laplacian(nx: int, ny: int) -> np.ndarray:
 
 
 class StructuredTransition:
-    """Fit a displacement, destination, low-rank and spatial-loss softmax model.
+    """Fit a displacement, destination, low-rank, and spatial-loss softmax model.
 
-    The 193rd outcome is move loss. ``transition_matrix_`` contains only the
-    192 successful-destination probabilities, as expected by ``BasicXT``.
+    The transition likelihood uses directed origin-to-destination outcomes.
+    Spatial penalties couple cells through the undirected grid-neighbor graph
+    Laplacian. The 193rd outcome is
+    move loss; ``transition_matrix_`` contains only the 192 destination
+    probabilities, as expected by ``BasicXT``.
     """
 
     def __init__(self, nx: int = 16, ny: int = 12, rank: int = 1,

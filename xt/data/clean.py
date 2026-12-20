@@ -168,7 +168,7 @@ def events_to_actions(events: list[dict], match_id: int) -> pd.DataFrame:
             "shot_open_goal": False,
             "shot_follows_dribble": False,
             "shot_aerial_won": False,
-            "shot_key_pass_id": None,   # pour joindre la passe décisive (centre, passe en profondeur...)
+            "shot_key_pass_id": None,   # used to join the key pass (cross, through ball, etc.)
             **dict.fromkeys(FF_COLUMNS, np.nan),
         }
         if etype == "Pass":
