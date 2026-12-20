@@ -117,10 +117,12 @@ def download_events(match_ids: Iterable[int], cache_dir: Path = DEFAULT_CACHE, n
     with ThreadPoolExecutor(max_workers=n_workers) as pool:
         futures = {pool.submit(load_events, m, cache_dir): m for m in match_ids}
         for fut in as_completed(futures):
+            # Release each parsed match instead of keeping a whole season in memory.
+            match_id = futures.pop(fut)
             try:
                 fut.result()
             except Exception:  # noqa: BLE001 - we report failures to the caller
-                failed.append(futures[fut])
+                failed.append(match_id)
             if it is not None:
                 it.update(1)
     if it is not None:
